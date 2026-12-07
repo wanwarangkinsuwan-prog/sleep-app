@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บันทึกการนอน</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4338ca">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="นอนหลับ">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" id="appleIcon" href="icon.svg">
+<style>
+  body{font-family:sans-serif;background:#eef2f7;margin:0;padding:16px;color:#222}
+  .box{max-width:480px;margin:auto}
+  .card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 6px #0001}
+  h1{font-size:22px;margin:0 0 12px}
+  label{display:block;margin:10px 0 4px;font-size:14px}
+  input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px;box-sizing:border-box}
+  button{width:100%;margin-top:14px;padding:12px;background:#4f46e5;color:#fff;border:0;border-radius:8px;font-size:16px}
+  .avg{font-size:28px;font-weight:bold;color:#4f46e5}
+  .item{border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;gap:8px}
+  .item small{color:#666}
+  .del{background:none;color:#c00;width:auto;margin:0;padding:4px 8px}
+  .bar{height:10px;background:#4f46e5;border-radius:5px;margin-top:4px}
+  canvas{width:100%;height:220px;display:block}
+  .legend{font-size:12px;color:#666;margin-top:6px}
+  .secondary{background:#fff;color:#4f46e5;border:2px solid #4f46e5;margin-top:10px}
+  .note{font-size:12px;color:#666;margin-top:10px;line-height:1.5}
+  #bkmsg{font-size:14px;margin-top:10px;color:#16a34a;min-height:18px}
+
+  .mascot{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1e1b4b,#4338ca);color:#fff;position:relative;overflow:hidden}
+  .mascot svg{width:110px;height:110px;flex-shrink:0;animation:float 3s ease-in-out infinite}
+  .bubble{background:#fff;color:#222;border-radius:14px;padding:10px 12px;font-size:15px;line-height:1.4;position:relative}
+  .bubble:before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:#fff}
+  .bubble b{display:block;color:#4f46e5;margin-bottom:2px}
+  .eyes,.mouth,.zzz{display:none}
+  .mascot[data-mood="happy"] .happy{display:inline}
+  .mascot[data-mood="sleepy"] .sleepy{display:inline}
+  .mascot[data-mood="sleeping"] .sleeping{display:inline}
+  .mascot[data-mood="sleeping"] svg{animation:breathe 3.5s ease-in-out infinite}
+  .zzz text{animation:zz 2.4s ease-in-out infinite;font-weight:bold;fill:#c7d2fe}
+  .zzz text:nth-child(2){animation-delay:.8s}
+  .zzz text:nth-child(3){animation-delay:1.6s}
+  .mascot.cheer svg{animation:jump .9s ease-in-out 2}
+  .pop{position:absolute;font-size:22px;pointer-events:none;animation:rise 1.6s ease-out forwards}
+  @keyframes jump{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-22px) rotate(-10deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-22px) rotate(10deg)}}
+  @keyframes rise{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-90px) scale(1.2)}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  @keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  @keyframes zz{0%,100%{opacity:.2}50%{opacity:1}}
+</style>
+</head>
+<body>
+<div class="box">
+
+  <div class="card mascot" id="mascot" data-mood="sleeping">
+    <svg viewBox="0 0 120 120" role="img" aria-label="น้องจันทร์">
+      <path d="M28 30 Q60 -6 92 30 Q60 22 28 30Z" fill="#6366f1"/>
+      <circle cx="92" cy="30" r="6" fill="#fff"/>
+      <circle cx="60" cy="68" r="44" fill="#fde68a" stroke="#f59e0b" stroke-width="3"/>
+      <circle cx="35" cy="88" r="6" fill="#fcd34d"/>
+      <circle cx="88" cy="50" r="5" fill="#fcd34d"/>
+      <circle cx="82" cy="94" r="4" fill="#fcd34d"/>
+      <circle cx="34" cy="76" r="7" fill="#fda4af" opacity=".7"/>
+      <circle cx="86" cy="76" r="7" fill="#fda4af" opacity=".7"/>
+      <g class="eyes happy" fill="none" stroke="#3b2f10" stroke-width="4" stroke-linecap="round">
+        <path d="M38 66 Q45 56 52 66"/><path d="M68 66 Q75 56 82 66"/>
+      </g>
+      <g class="eyes sleepy">
+        <circle cx="45" cy="68" r="6" fill="#3b2f10"/><circle cx="75" cy="68" r="6" fill="#3b2f10"/>
+        <path d="M37 66 H53 M67 66 H83" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+        <path d="M38 78 Q45 82 52 78 M68 78 Q75 82 82 78" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+      </g>
+      <g class="eyes sleeping" fill="none" stroke="#3b2f10" stroke-width="4" stroke-linecap="round">
+        <path d="M38 66 Q45 74 52 66"/><path d="M68 66 Q75 74 82 66"/>
+      </g>
+      <path class="mouth happy" d="M48 82 Q60 96 72 82 Z" fill="#b91c1c" stroke="#3b2f10" stroke-width="3" stroke-linejoin="round"/>
+      <ellipse class="mouth sleepy" cx="60" cy="88" rx="6" ry="8" fill="#b91c1c" stroke="#3b2f10" stroke-width="3"/>
+      <path class="mouth sleeping" d="M54 88 Q60 92 66 88" fill="none" stroke="#3b2f10" stroke-width="3" stroke-linecap="round"/>
+      <g class="zzz sleeping" font-size="14">
+        <text x="96" y="62">z</text><text x="104" y="48" font-size="17">z</text><text x="110" y="30" font-size="20">Z</text>
+      </g>
+    </svg>
+    <div class="bubble"><b>น้องจันทร์</b><span id="msg">ซู่... ยังไม่มีบันทึกเลย มาบอกน้องจันทร์ว่าเมื่อคืนนอนกี่โมงนะ</span></div>
+  </div>
+
+  <div class="card">
+    <h1>😴 บันทึกการนอน</h1>
+    <label>วันที่ตื่น</label><input type="date" id="date">
+    <label>เวลาเข้านอน</label><input type="time" id="bed" value="23:00">
+    <label>เวลาตื่น</label><input type="time" id="wake" value="07:00">
+    <label>คุณภาพการนอน</label>
+    <select id="quality">
+      <option value="5">5 - ดีมาก</option>
+      <option value="4">4 - ดี</option>
+      <option value="3" selected>3 - ปานกลาง</option>
+      <option value="2">2 - ไม่ค่อยดี</option>
+      <option value="1">1 - แย่</option>
+    </select>
+    <label>หมายเหตุ</label><textarea id="note" rows="2" placeholder="เช่น ดื่มกาแฟตอนเย็น"></textarea>
+    <button type="button" id="saveBtn">บันทึก</button>
+  </div>
+
+  <div class="card">
+    <div>เฉลี่ย 7 วันล่าสุด</div>
+    <div class="avg" id="avg">-</div>
+    <small id="tip"></small>
+  </div>
+
+  <div class="card">
+    <h1>📊 กราฟ 7 วันล่าสุด</h1>
+    <canvas id="chart"></canvas>
+    <div class="legend">🟣 ถึงเป้าหมาย (7 ชม. ขึ้นไป) &nbsp; 🟠 ต่ำกว่าเป้าหมาย &nbsp; เส้นประ = 7 ชม.</div>
+  </div>
+
+  <div class="card">
+    <h1>ประวัติ</h1>
+    <div id="list"></div>
+  </div>
+
+  <div class="card">
+    <h1>💾 สำรองและกู้คืนข้อมูล</h1>
+    <button type="button" id="backupBtn">สำรองข้อมูล (ดาวน์โหลดไฟล์)</button>
+    <button type="button" id="restoreBtn" class="secondary">กู้คืนข้อมูลจากไฟล์</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+    <div id="bkmsg"></div>
+    <div class="note">ข้อมูลเก็บในเบราว์เซอร์ของเครื่องนี้เท่านั้น แนะนำให้สำรองเป็นระยะ โดยเฉพาะก่อนล้างข้อมูลเบราว์เซอร์หรือเปลี่ยนเครื่อง<br>แอปนี้เป็นเครื่องมือบันทึกเท่านั้น ไม่ใช่การวินิจฉัยทางการแพทย์ หากมีปัญหาการนอนต่อเนื่อง ควรปรึกษาแพทย์</div>
+  </div>
+</div>
+
+<script>
+let data = [];
+try { data = JSON.parse(localStorage.getItem("sleep") || "[]"); } catch(e) { data = []; }
+if(!Array.isArray(data)) data = [];
+data = data.filter(d => d && d.date && typeof d.mins === "number");
+data.sort((a,b)=> b.date.localeCompare(a.date));
+
+function todayStr(){
+  const t = new Date();
+  const m = String(t.getMonth()+1).padStart(2,"0");
+  const d = String(t.getDate()).padStart(2,"0");
+  return t.getFullYear()+"-"+m+"-"+d;
+}
+document.getElementById("date").value = todayStr();
+
+function toMin(t){ const p=t.split(":").map(Number); return p[0]*60+p[1]; }
+
+let cheerTimer = null;
+
+function celebrate(mins){
+  try {
+    const m = document.getElementById("mascot");
+    const hrs = mins/60;
+    const text = hrs >= 7
+      ? "ว้าย! บันทึกแล้ว นอนครบเลย เก่งมาก!"
+      : "บันทึกแล้วนะ ขอบคุณที่บอกน้องจันทร์ คืนนี้นอนให้เต็มอิ่มนะ";
+    setMood("happy", text);
+    m.classList.remove("cheer");
+    void m.offsetWidth;
+    m.classList.add("cheer");
+    const icons = ["💖","⭐","✨","💜","⭐"];
+    icons.forEach(function(ic,i){
+      const s = document.createElement("span");
+      s.className = "pop";
+      s.textContent = ic;
+      s.style.left = (10 + i*18) + "px";
+      s.style.bottom = "10px";
+      s.style.animationDelay = (i*0.15)+"s";
+      m.appendChild(s);
+      setTimeout(function(){ s.remove(); }, 2200);
+    });
+    clearTimeout(cheerTimer);
+    cheerTimer = setTimeout(function(){
+      m.classList.remove("cheer");
+      render();
+    }, 2500);
+  } catch(e) { console.error("celebrate", e); }
+}
+
+function add(){
+  const date = document.getElementById("date").value;
+  const bed = document.getElementById("bed").value;
+  const wake = document.getElementById("wake").value;
+  if(!date||!bed||!wake){ alert("กรอกข้อมูลให้ครบ"); return; }
+  let mins = toMin(wake) - toMin(bed);
+  if(mins <= 0) mins += 24*60;
+  data = data.filter(d => d.date !== date);
+  data.push({
+    id: Date.now(), date, bed, wake, mins,
+    quality: document.getElementById("quality").value,
+    note: document.getElementById("note").value
+  });
+  data.sort((a,b)=> b.date.localeCompare(a.date));
+  document.getElementById("note").value = "";
+  save();
+  celebrate(mins);
+}
+
+function del(id){ data = data.filter(d=>d.id!==id); save(); }
+
+function save(){
+  try { localStorage.setItem("sleep", JSON.stringify(data)); } catch(e) {}
+  render();
+}
+
+function showMsg(text, ok){
+  const el = document.getElementById("bkmsg");
+  el.style.color = ok ? "#16a34a" : "#c00";
+  el.textContent = text;
+}
+
+function backup(){
+  try {
+    if(!data.length){ showMsg("ยังไม่มีข้อมูลให้สำรอง", false); return; }
+    const payload = { app: "sleep-tracker", version: 1, exportedAt: new Date().toISOString(), records: data };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sleep-backup-" + todayStr() + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showMsg("สำรองข้อมูลแล้ว " + data.length + " รายการ", true);
+  } catch(e) { console.error("backup", e); showMsg("สำรองข้อมูลไม่สำเร็จ", false); }
+}
+
+function restore(file){
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try {
+      const parsed = JSON.parse(reader.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.records;
+      if(!Array.isArray(list)) throw new Error("bad format");
+      const valid = list.filter(function(d){
+        return d && typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date)
+          && typeof d.bed === "string" && typeof d.wake === "string" && typeof d.mins === "number";
+      });
+      if(!valid.length) throw new Error("no valid records");
+      const map = {};
+      data.forEach(function(d){ map[d.date] = d; });
+      valid.forEach(function(d, i){
+        map[d.date] = {
+          id: d.id || (Date.now() + i),
+          date: d.date, bed: d.bed, wake: d.wake, mins: d.mins,
+          quality: String(d.quality || "3"),
+          note: d.note ? String(d.note) : ""
+        };
+      });
+      data = Object.keys(map).map(function(k){ return map[k]; });
+      data.sort(function(a,b){ return b.date.localeCompare(a.date); });
+      save();
+      showMsg("กู้คืนข้อมูลสำเร็จ " + valid.length + " รายการ", true);
+    } catch(e) {
+      console.error("restore", e);
+      showMsg("ไฟล์ไม่ถูกต้อง กรุณาเลือกไฟล์สำรองของแอปนี้", false);
+    }
+  };
+  reader.onerror = function(){ showMsg("อ่านไฟล์ไม่สำเร็จ", false); };
+  reader.readAsText(file);
+}
+
+function fmt(m){ return Math.floor(m/60)+" ชม. "+(m%60)+" นาที"; }
+
+function setMood(mood, text){
+  const m = document.getElementById("mascot");
+  if(m) m.dataset.mood = mood;
+  const s = document.getElementById("msg");
+  if(s) s.textContent = text;
+}
+
+function drawChart(){
+  const cv = document.getElementById("chart");
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 300, H = cv.clientHeight || 220;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const c = cv.getContext("2d");
+  c.setTransform(dpr,0,0,dpr,0,0);
+  c.clearRect(0,0,W,H);
+
+  const items = data.slice(0,7).reverse();
+  if(!items.length){
+    c.fillStyle="#888"; c.font="14px sans-serif"; c.textAlign="center";
+    c.fillText("ยังไม่มีข้อมูล", W/2, H/2);
+    return;
+  }
+
+  const left=32, right=8, top=16, bottom=30;
+  const pw=W-left-right, ph=H-top-bottom;
+  const maxH = Math.max(10, Math.ceil(Math.max.apply(null, items.map(d=>d.mins))/60));
+  const y = h => top + ph - (h/maxH)*ph;
+
+  c.font="11px sans-serif"; c.textAlign="right"; c.fillStyle="#666"; c.strokeStyle="#eee";
+  for(let h=0; h<=maxH; h+=2){
+    c.beginPath(); c.moveTo(left,y(h)); c.lineTo(W-right,y(h)); c.stroke();
+    c.fillText(h, left-6, y(h)+4);
+  }
+
+  const slot = pw/items.length, bw = Math.min(40, slot*0.6);
+  items.forEach((d,i)=>{
+    const hrs = d.mins/60;
+    const x = left + slot*i + (slot-bw)/2;
+    c.fillStyle = hrs >= 7 ? "#4f46e5" : "#f59e0b";
+    c.fillRect(x, y(hrs), bw, y(0)-y(hrs));
+    c.fillStyle="#222"; c.textAlign="center"; c.font="11px sans-serif";
+    c.fillText(hrs.toFixed(1), x+bw/2, y(hrs)-4);
+    c.fillStyle="#666";
+    const p = d.date.split("-");
+    c.fillText(p[2]+"/"+p[1], x+bw/2, H-10);
+  });
+
+  c.strokeStyle="#16a34a"; c.setLineDash([5,4]);
+  c.beginPath(); c.moveTo(left,y(7)); c.lineTo(W-right,y(7)); c.stroke();
+  c.setLineDash([]);
+}
+
+function render(){
+  const last = data.slice(0,7);
+  let avgH = null;
+  if(last.length){
+    const avg = last.reduce((s,d)=>s+d.mins,0)/last.length;
+    avgH = avg/60;
+    document.getElementById("avg").textContent = fmt(Math.round(avg));
+    document.getElementById("tip").textContent = avgH < 7
+      ? "นอนน้อยกว่า 7 ชม. ลองเข้านอนเร็วขึ้นอีกนิด"
+      : "อยู่ในเกณฑ์ที่ดี รักษาไว้นะ";
+  } else {
+    document.getElementById("avg").textContent = "-";
+    document.getElementById("tip").textContent = "ยังไม่มีข้อมูล";
+  }
+  document.getElementById("list").innerHTML = data.map(d=>`
+    <div class="item">
+      <div style="flex:1">
+        <b>${d.date}</b> · ${fmt(d.mins)} · คุณภาพ ${d.quality}/5<br>
+        <small>${d.bed} → ${d.wake} ${d.note? "· "+String(d.note).replace(/</g,"&lt;") : ""}</small>
+        <div class="bar" style="width:${Math.min(100, d.mins/600*100)}%"></div>
+      </div>
+      <button type="button" class="del" onclick="del(${d.id})">ลบ</button>
+    </div>`).join("") || "<small>ยังไม่มีบันทึก</small>";
+
+  try { drawChart(); } catch(e) { console.error("chart", e); }
+
+  try {
+    if(avgH === null) setMood("sleeping","ซู่... ยังไม่มีบันทึกเลย มาบอกน้องจันทร์ว่าเมื่อคืนนอนกี่โมงนะ");
+    else if(avgH < 7) setMood("sleepy","หาว... ช่วงนี้นอนเฉลี่ยไม่ถึง 7 ชม. คืนนี้เข้านอนเร็วขึ้นอีกนิดนะ");
+    else setMood("happy","เยี่ยมมาก! นอนเฉลี่ยครบ 7 ชม. น้องจันทร์ดีใจจัง");
+  } catch(e) { console.error("mascot", e); }
+}
+
+document.getElementById("saveBtn").addEventListener("click", add);
+document.getElementById("backupBtn").addEventListener("click", backup);
+document.getElementById("restoreBtn").addEventListener("click", function(){
+  document.getElementById("restoreFile").click();
+});
+document.getElementById("restoreFile").addEventListener("change", function(e){
+  restore(e.target.files[0]);
+  e.target.value = "";
+});
+window.addEventListener("resize", function(){ try{ drawChart(); }catch(e){} });
+render();
+
+// ติดตั้งแอป (PWA)
+if("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("sw.js").catch(function(e){ console.error("sw", e); });
+  });
+}
+
+// ไอคอนสำหรับ iPhone
+try {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = 180;
+  const c = cv.getContext("2d");
+  c.fillStyle = "#312e81"; c.fillRect(0,0,180,180);
+  c.fillStyle = "#fde68a"; c.strokeStyle = "#f59e0b"; c.lineWidth = 5;
+  c.beginPath(); c.arc(90,96,60,0,Math.PI*2); c.fill(); c.stroke();
+  c.strokeStyle = "#3b2f10"; c.lineWidth = 6; c.lineCap = "round";
+  c.beginPath(); c.arc(68,88,11,Math.PI*1.1,Math.PI*1.9); c.stroke();
+  c.beginPath(); c.arc(112,88,11,Math.PI*1.1,Math.PI*1.9); c.stroke();
+  c.beginPath(); c.arc(90,106,14,0.15*Math.PI,0.85*Math.PI); c.stroke();
+  document.getElementById("appleIcon").href = cv.toDataURL("image/png");
+} catch(e) {}
+</script>
+</body>
+</html>
